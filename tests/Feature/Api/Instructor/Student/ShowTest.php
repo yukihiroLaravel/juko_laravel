@@ -86,6 +86,24 @@ class ShowTest extends TestCase
         $response->assertJsonPath('data.last_login_at', null);
     }
 
+    public function test_生年月日が登録されていない受講生は生年月日と年齢無しで取得できる(): void
+    {
+        // Arrange
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $student = Student::factory()->create(['birth_date' => null]);
+        Attendance::factory()->create(['student_id' => $student->id, 'course_id' => $course->id]);
+        $this->actingAs($instructor, 'instructor');
+
+        // act
+        $response = $this->getJson(route('instructor.students.show', ['student_id' => $student->id]));
+
+        // Assert
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.birth_date', null);
+        $response->assertJsonPath('data.age', null);
+    }
+
     /**
      * @return array<string, array{string}>
      */

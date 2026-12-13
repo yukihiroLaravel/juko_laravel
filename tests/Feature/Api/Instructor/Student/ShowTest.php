@@ -95,7 +95,7 @@ class ShowTest extends TestCase
         Attendance::factory()->create(['student_id' => $student->id, 'course_id' => $course->id]);
         $this->actingAs($instructor, 'instructor');
 
-        // act
+        // Act
         $response = $this->getJson(route('instructor.students.show', ['student_id' => $student->id]));
 
         // Assert

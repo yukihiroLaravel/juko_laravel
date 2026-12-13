@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Api\Student;
 
-use Illuminate\Foundation\Testing\WithFaker;
 use App\Model\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -11,9 +10,6 @@ class ShowTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * A basic feature test example.
-     */
     public function test_生年月日がある受講生は生年月日を年月日の形式で取得できる(): void
     {
         // Arrange
@@ -36,6 +32,8 @@ class ShowTest extends TestCase
 
         // Act
         $response = $this->getJson(route('student.show'));
+
+        // Assert
         $this->assertArrayHasKey('birth_date', $response->json('data'));
         $response->assertJsonPath('data.birth_date', null);
     }

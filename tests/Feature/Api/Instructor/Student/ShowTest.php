@@ -122,7 +122,7 @@ class ShowTest extends TestCase
         $response->assertJsonPath('data.birth_date', '2000/06/01');
         $response->assertJsonPath('data.age', 25);
     }
-    
+
     /**
      * @return array<string, array{string}>
      */

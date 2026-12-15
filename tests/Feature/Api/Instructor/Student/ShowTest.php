@@ -104,6 +104,25 @@ class ShowTest extends TestCase
         $response->assertJsonPath('data.age', null);
     }
 
+    public function test_生年月日が登録されている受講生は生年月日と年齢を取得できる(): void
+    {
+        // Arrange
+        $this->travelTo('2025-06-01');
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $student = Student::factory()->create(['birth_date' => '2000-06-01']);
+        Attendance::factory()->create(['student_id' => $student->id, 'course_id' => $course->id]);
+        $this->actingAs($instructor, 'instructor');
+
+        // Act
+        $response = $this->getJson(route('instructor.students.show', ['student_id' => $student->id]));
+
+        // Assert
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.birth_date', '2000/06/01');
+        $response->assertJsonPath('data.age', 25);
+    }
+    
     /**
      * @return array<string, array{string}>
      */

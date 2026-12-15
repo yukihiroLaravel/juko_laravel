@@ -34,6 +34,7 @@ class ShowTest extends TestCase
         $response = $this->getJson(route('student.show'));
 
         // Assert
+        $response->assertStatus(200);
         $this->assertArrayHasKey('birth_date', $response->json('data'));
         $response->assertJsonPath('data.birth_date', null);
     }

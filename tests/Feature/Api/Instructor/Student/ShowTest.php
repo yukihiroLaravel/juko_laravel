@@ -86,6 +86,7 @@ class ShowTest extends TestCase
         $response->assertJsonPath('data.last_login_at', null);
     }
 
+    /** AC-ENROLL-031 */
     public function test_生年月日が登録されていない受講生は生年月日と年齢無しで取得できる(): void
     {
         // Arrange

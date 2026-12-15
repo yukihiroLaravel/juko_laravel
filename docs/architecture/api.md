@@ -142,7 +142,7 @@
 | メソッド | パス | ルート名 | 内容 | 仕様 |
 |---|---|---|---|---|
 | GET | `api/v1/instructor/students/index` | `instructor.students.index` | 受講生一覧 | AC-AUTHZ-016 |
-| GET | `api/v1/instructor/students/{student_id}` | `instructor.students.show` | 受講生詳細 | AC-AUTHZ-001 |
+| GET | `api/v1/instructor/students/{student_id}` | `instructor.students.show` | 受講生詳細 | AC-AUTHZ-001・AC-ENROLL-031 |
 | POST | `api/v1/instructor/students` | `instructor.students.store` | 受講生の代理登録と受講登録 | AC-ENROLL-008 |
 
 ### お知らせ

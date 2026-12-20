@@ -74,4 +74,27 @@ class UpdateTest extends TestCase
             'profile_image',
         ]);
     }
+
+    public function test_プロフィール画像が未設定の講師は画像を登録できる(): void
+    {
+        // Arrange
+        $instructor = Instructor::factory()->create(['profile_image' => null]);
+        $this->actingAs($instructor, 'instructor');
+
+        $file = UploadedFile::fake()->image('test.jpg');
+
+        // Act
+        $response = $this->post(route('instructor.update'),[
+            'nick_name' => 'test',
+            'last_name' => 'test',
+            'first_name' => 'test',
+            'email' => 'test_update@example.com',
+            'profile_image' => $file,
+        ]);
+
+        // Assert
+        $response->assertStatus(200);
+        $instructor->refresh();
+        Storage::disk('public')->assertExists($instructor->profile_image);
+    }
 }

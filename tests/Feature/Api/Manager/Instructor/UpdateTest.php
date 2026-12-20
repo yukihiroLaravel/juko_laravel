@@ -110,6 +110,35 @@ class UpdateTest extends TestCase
         Storage::disk('public')->assertExists($newImage);
     }
 
+    public function test_プロフィール画像が未設定の配下の講師は画像を登録できる(): void
+    {
+         // Arrange
+         $manager = Instructor::factory()->create();
+         $subordinate = Instructor::factory()->create([
+            'type' => 'instructor',
+            'profile_image' => null,
+         ]);
+         ManageInstructor::factory()->create([
+            'manager_id' => $manager->id,
+            'instructor_id' => $subordinate->id,
+         ]);
+         $this->actingAs($manager, 'instructor');
+
+         // Act
+         $response = $this->post(route('manager.instructors.update',['instructor_id' => $subordinate->id]), [
+               'nick_name' => 'test',
+               'last_name' => 'test',
+               'first_name' => 'test',
+               'email' => 'test_update@example.com',
+               'profile_image' => UploadedFile::fake()->image('test.png'),
+         ]);
+
+         // Assert
+         $response->assertStatus(200);
+         $newImage = $subordinate->fresh()->profile_image;
+         Storage::disk('public')->assertExists($newImage);
+    }
+
     public function test_必須項目が空のときは入力エラーになる(): void
     {
         // Arrange

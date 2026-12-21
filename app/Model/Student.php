@@ -112,17 +112,6 @@ class Student extends Authenticatable
     }
 
     /**
-     * 画像保存パスに変換
-     *
-     * @return string
-     */
-    public static function convertImagePath(string $filePath)
-    {
-        // public/を削除
-        return str_replace('public/', '', $filePath);
-    }
-
-    /**
      * 年齢計算
      */
     public function calcAge(CarbonImmutable $today): int

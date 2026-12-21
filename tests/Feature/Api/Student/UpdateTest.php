@@ -21,6 +21,7 @@ class UpdateTest extends TestCase
         Storage::fake('public');
     }
 
+    /** AC-ACCOUNT-032 */
     public function test_プロフィール画像が未設定の受講生は画像を登録できる(): void
     {
         // Arrange
@@ -36,9 +37,9 @@ class UpdateTest extends TestCase
             'occupation' => 'エンジニア',
             'purpose' => 'スキルアップ',
             'birth_date' => '1990-01-01',
-            'gender' =>   'man',
+            'gender' => 'man',
             'address' => '東京都渋谷区',
-            'profile_image' => UploadedFile::fake()->image('test.jpg'),        
+            'profile_image' => UploadedFile::fake()->image('test.jpg'),
         ]);
 
         // Assert
@@ -47,14 +48,15 @@ class UpdateTest extends TestCase
         Storage::disk('public')->assertExists($newImage);
     }
 
+    /** AC-ACCOUNT-029 */
     public function test_プロフィール画像を差し替えると差し替え前の画像が削除される(): void
     {
-         // Arrange
-         $student =  Student::factory()->create(['profile_image' => 'student/default.jpg']);
-         Storage::disk('public')->put('student/default.jpg', 'old');
-         $this->actingAs($student);
+        // Arrange
+        $student = Student::factory()->create(['profile_image' => 'student/default.jpg']);
+        Storage::disk('public')->put('student/default.jpg', 'old');
+        $this->actingAs($student);
 
-         // Act
+        // Act
         $response = $this->post(route('student.update'), [
             'nick_name' => 'test',
             'last_name' => 'test',
@@ -68,7 +70,7 @@ class UpdateTest extends TestCase
             'profile_image' => UploadedFile::fake()->image('test.jpg'),
         ]);
 
-         // Assert
+        // Assert
         $response->assertStatus(200);
         Storage::disk('public')->assertMissing('student/default.jpg');
         $newImage = $student->fresh()->profile_image;

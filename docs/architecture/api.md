@@ -41,7 +41,7 @@
 | メソッド | パス | ルート名 | 内容 | 仕様 |
 |---|---|---|---|---|
 | GET | `api/v1/students` | `student.show` | 自身の情報の取得 | AC-ACCOUNT-026 |
-| POST | `api/v1/students/update` | `student.update` | 自身の情報の更新 | AC-ACCOUNT-026 |
+| POST | `api/v1/students/update` | `student.update` | 自身の情報の更新 | AC-ACCOUNT-026・AC-ACCOUNT-032 |
 | GET | `api/v1/students/learning-history` | `student.learning-history.index` | 直近30日の学習履歴 | AC-ANALYTICS-034 |
 | GET | `api/v1/students/login-streak` | `student.login-streak` | 連続ログイン日数 | AC-ANALYTICS-039 |
 | GET | `api/v1/attendances/index` | `student.attendances.index` | 受講一覧 | AC-ENROLL-024 |
@@ -64,7 +64,7 @@
 | メソッド | パス | ルート名 | 内容 | 仕様 |
 |---|---|---|---|---|
 | GET | `api/v1/instructor` | `instructor.show` | 自身の情報の取得 | AC-ACCOUNT-027 |
-| POST | `api/v1/instructor/update` | `instructor.update` | 自身の情報の更新 | AC-ACCOUNT-027 |
+| POST | `api/v1/instructor/update` | `instructor.update` | 自身の情報の更新 | AC-ACCOUNT-027・AC-ACCOUNT-032 |
 
 ### 講座
 
@@ -179,7 +179,7 @@
 | GET | `api/v1/manager/instructors/index` | `manager.instructors.index` | 配下の講師一覧 | AC-ANALYTICS-043 |
 | POST | `api/v1/manager/instructors` | `manager.instructors.store` | 配下に入る講師の仮登録 | AC-ACCOUNT-017 |
 | GET | `api/v1/manager/instructors/{instructor_id}` | `manager.instructors.show` | 講師詳細 | AC-AUTHZ-005 |
-| POST | `api/v1/manager/instructors/{instructor_id}` | `manager.instructors.update` | 講師情報の更新 | AC-ACCOUNT-030 |
+| POST | `api/v1/manager/instructors/{instructor_id}` | `manager.instructors.update` | 講師情報の更新 | AC-ACCOUNT-030・AC-ACCOUNT-032 |
 | GET | `api/v1/manager/instructors/{instructor_id}/courses/index` | `manager.instructors.courses.index` | 講師ごとの講座一覧 | AC-AUTHZ-002 |
 | GET | `api/v1/manager/instructors/{instructor_id}/total-current-attendance-count` | `manager.instructors.total-current-attendance-count` | 講師ごとの受講中の受講生数 | AC-ANALYTICS-045 |
 | GET | `api/v1/manager/courses/index` | `manager.courses.index` | 講座一覧 | AC-COMMON-006・AC-COMMON-007・AC-COMMON-008 |

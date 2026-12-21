@@ -75,6 +75,7 @@ class UpdateTest extends TestCase
         ]);
     }
 
+    /** AC-ACCOUNT-032 */
     public function test_プロフィール画像が未設定の講師は画像を登録できる(): void
     {
         // Arrange
@@ -84,7 +85,7 @@ class UpdateTest extends TestCase
         $file = UploadedFile::fake()->image('test.jpg');
 
         // Act
-        $response = $this->post(route('instructor.update'),[
+        $response = $this->post(route('instructor.update'), [
             'nick_name' => 'test',
             'last_name' => 'test',
             'first_name' => 'test',

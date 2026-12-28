@@ -70,7 +70,7 @@ class BulkDeleteTest extends TestCase
         $this->assertSoftDeleted('courses', ['id' => $course1->id]);
         $this->assertSoftDeleted('courses', ['id' => $course2->id]);
     }
-    
+
     /** AC-AUTHOR-016, AC-NOTIF-013 */
     public function test_講座をまとめて削除するとそれぞれのお知らせと確認済みの記録も削除される(): void
     {
@@ -228,7 +228,7 @@ class BulkDeleteTest extends TestCase
         // Assert
         $response->assertStatus(403);
         $this->assertNotSoftDeleted('notifications', ['id' => $notification->id]);
-        $this->assertDatabaseHas('viewed_once_notifications', ['notification_id' =>$notification->id]);
+        $this->assertDatabaseHas('viewed_once_notifications', ['notification_id' => $notification->id]);
     }
 
     /**

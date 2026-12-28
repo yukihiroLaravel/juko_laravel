@@ -81,7 +81,6 @@ class DeleteTest extends TestCase
         $this->assertDatabaseMissing('course_deadlines', ['course_id' => $course->id]);
     }
 
-
     /** AC-AUTHOR-016, AC-NOTIF-013 */
     public function test_講座を削除するとその講座のお知らせと確認済みの記録だけが削除される(): void
     {
@@ -135,21 +134,25 @@ class DeleteTest extends TestCase
         $this->assertSoftDeleted('notifications', ['id' => $ended->id]);
     }
 
+    /** AC-AUTHOR-016 */
     public function test_お知らせのある講座を削除してもお知らせ一覧を取得できる(): void
     {
         // Arrange
         $instructor = Instructor::factory()->create(['type' => 'instructor']);
         $course = Course::factory()->create(['instructor_id' => $instructor->id]);
-        Notification::factory()->create(['course_id' =>$course->id, 'instructor_id' => $instructor->id]);
+        $otherCourse = Course::factory()->create(['instructor_id' => $instructor->id]);
+        Notification::factory()->create(['course_id' => $course->id, 'instructor_id' => $instructor->id]);
+        $otherNotification = Notification::factory()->create(['course_id' => $otherCourse->id, 'instructor_id' => $instructor->id]);
         $this->actingAs($instructor, 'instructor');
-        $this->deleteJson(route('instructor.courses.delete', ['course_id' =>$course->id]))->assertStatus(200);
+        $this->deleteJson(route('instructor.courses.delete', ['course_id' => $course->id]))->assertStatus(200);
 
         // Act
         $response = $this->getJson(route('instructor.notifications.index'));
 
         // Assert
         $response->assertStatus(200);
-        $response->assertJsonCount(0, 'data');
+        $response->assertJsonCount(1, 'data');
+        $response->assertJsonPath('data.0.notification_id', $otherNotification->id);
     }
 
     /** AC-AUTHZ-001, AC-AUTHZ-003 */
@@ -257,7 +260,7 @@ class DeleteTest extends TestCase
         // Assert
         $response->assertStatus(500);
         $this->assertNotSoftDeleted('courses', ['id' => $course->id]);
-        $this->assertNotsoftDeleted('courses', ['id' => $notification->id]);
+        $this->assertNotSoftDeleted('notifications', ['id' => $notification->id]);
         $this->assertDatabaseHas('viewed_once_notifications', ['notification_id' => $notification->id]);
     }
 }

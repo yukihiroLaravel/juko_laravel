@@ -4,11 +4,17 @@ namespace App\Services\Course;
 
 use App\Model\Attendance;
 use App\Model\Course;
+use App\Model\Notification;
+use App\Services\Notification\DeleteService as NotificationDeleteService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
 
 class DeleteService
 {
+    public function __construct(
+        private readonly NotificationDeleteService $notificationDeleteService
+    ) {}
+
     /**
      * 講座情報を削除
      *
@@ -20,6 +26,11 @@ class DeleteService
         if (Attendance::where('course_id', $course->id)->exists()) {
             throw new AuthorizationException('This course has already been taken by students.');
         }
+
+        // 該当講座のお知らせを、受講生の確認済みの記録と併せて削除
+        Notification::where('course_id', $course->id)
+            ->get()
+            ->each(fn (Notification $notification) => ($this->notificationDeleteService)($notification));
 
         // publicディレクトリに画像がある場合、削除
         $disk = Storage::disk('public');

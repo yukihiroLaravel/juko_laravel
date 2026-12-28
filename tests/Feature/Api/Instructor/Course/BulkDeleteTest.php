@@ -6,6 +6,8 @@ use App\Model\Attendance;
 use App\Model\Course;
 use App\Model\Instructor;
 use App\Model\ManageInstructor;
+use App\Model\Notification;
+use App\Model\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -67,6 +69,36 @@ class BulkDeleteTest extends TestCase
         ]);
         $this->assertSoftDeleted('courses', ['id' => $course1->id]);
         $this->assertSoftDeleted('courses', ['id' => $course2->id]);
+    }
+    
+    /** AC-AUTHOR-016, AC-NOTIF-013 */
+    public function test_講座をまとめて削除するとそれぞれのお知らせと確認済みの記録も削除される(): void
+    {
+        // Arrange
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course1 = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $course2 = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $otherCourse = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $notification1 = Notification::factory()->create(['course_id' => $course1->id, 'instructor_id' => $instructor->id]);
+        $notification2 = Notification::factory()->create(['course_id' => $course2->id, 'instructor_id' => $instructor->id]);
+        $otherNotification = Notification::factory()->create(['course_id' => $otherCourse->id, 'instructor_id' => $instructor->id]);
+        $student = Student::factory()->create();
+        $notification1->students()->attach($student->id);
+        $notification2->students()->attach($student->id);
+        $this->actingAs($instructor, 'instructor');
+
+        // Act
+        $response = $this->deleteJson(route('instructor.courses.bulk-delete'), [
+            'courses' => [$course1->id, $course2->id],
+        ]);
+
+        // Assert
+        $response->assertStatus(200);
+        $this->assertSoftDeleted('notifications', ['id' => $notification1->id]);
+        $this->assertSoftDeleted('notifications', ['id' => $notification2->id]);
+        $this->assertNotSoftDeleted('notifications', ['id' => $otherNotification->id]);
+        $this->assertDatabaseMissing('viewed_once_notifications', ['notification_id' => $notification1->id]);
+        $this->assertDatabaseMissing('viewed_once_notifications', ['notification_id' => $notification2->id]);
     }
 
     /** AC-AUTHZ-001, AC-AUTHZ-003 */
@@ -173,6 +205,30 @@ class BulkDeleteTest extends TestCase
             'id' => $courseWithoutStudents->id,
             'deleted_at' => null,
         ]);
+    }
+
+    /** AC-AUTHOR-018, AC-COMMON-015 */
+    public function test_まとめて削除する途中で中止するとお知らせと確認済みの記録も元のまま残る(): void
+    {
+        // Arrange — 1件目のお知らせを消したあと、受講生がいる2件目で中止になる
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $courseWithoutStudents = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $courseWithStudents = Course::factory()->create(['instructor_id' => $instructor->id]);
+        Attendance::factory()->create(['course_id' => $courseWithStudents->id]);
+        $notification = Notification::factory()->create(['course_id' => $courseWithoutStudents->id, 'instructor_id' => $instructor->id]);
+        $student = Student::factory()->create();
+        $notification->students()->attach($student->id);
+        $this->actingAs($instructor, 'instructor');
+
+        // Act
+        $response = $this->deleteJson(route('instructor.courses.bulk-delete'), [
+            'courses' => [$courseWithoutStudents->id, $courseWithStudents->id],
+        ]);
+
+        // Assert
+        $response->assertStatus(403);
+        $this->assertNotSoftDeleted('notifications', ['id' => $notification->id]);
+        $this->assertDatabaseHas('viewed_once_notifications', ['notification_id' =>$notification->id]);
     }
 
     /**

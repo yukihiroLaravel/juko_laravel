@@ -9,6 +9,8 @@ use App\Model\CourseDeadline;
 use App\Model\Instructor;
 use App\Model\Lesson;
 use App\Model\ManageInstructor;
+use App\Model\Notification;
+use App\Model\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -77,6 +79,77 @@ class DeleteTest extends TestCase
         $this->assertSoftDeleted('chapters', ['id' => $chapter->id]);
         $this->assertSoftDeleted('lessons', ['id' => $lesson->id]);
         $this->assertDatabaseMissing('course_deadlines', ['course_id' => $course->id]);
+    }
+
+
+    /** AC-AUTHOR-016, AC-NOTIF-013 */
+    public function test_講座を削除するとその講座のお知らせと確認済みの記録だけが削除される(): void
+    {
+        // Arrange - 削除する講座と、残す講座のそれぞれにお知らせと確認済みの記録がある
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $otherCourse = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $notification = Notification::factory()->create(['course_id' => $course->id, 'instructor_id' => $instructor->id]);
+        $otherNotification = Notification::factory()->create(['course_id' => $otherCourse->id, 'instructor_id' => $instructor->id]);
+        $student = Student::factory()->create();
+        $notification->students()->attach($student->id);
+        $otherNotification->students()->attach($student->id);
+        $this->actingAs($instructor, 'instructor');
+
+        // Act
+        $response = $this->deleteJson(route('instructor.courses.delete', ['course_id' => $course->id]));
+
+        // Assert
+        $response->assertStatus(200);
+        $this->assertSoftDeleted('notifications', ['id' => $notification->id]);
+        $this->assertDatabaseMissing('viewed_once_notifications', ['notification_id' => $notification->id]);
+        $this->assertNotSoftDeleted('notifications', ['id' => $otherNotification->id]);
+        $this->assertDatabaseHas('viewed_once_notifications', ['notification_id' => $otherNotification->id]);
+    }
+
+    /** AC-AUTHOR-016 */
+    public function test_講座を削除すると非公開や掲示期間外のお知らせも削除される(): void
+    {
+        // Arrange
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $private = Notification::factory()->create([
+            'course_id' => $course->id,
+            'instructor_id' => $instructor->id,
+            'status' => 'private',
+        ]);
+        $ended = Notification::factory()->create([
+            'course_id' => $course->id,
+            'instructor_id' => $instructor->id,
+            'start_date' => now()->subDays(10),
+            'end_date' => now()->subDays(5),
+        ]);
+        $this->actingAs($instructor, 'instructor');
+
+        // Act
+        $response = $this->deleteJson(route('instructor.courses.delete', ['course_id' => $course->id]));
+
+        // Assert
+        $response->assertStatus(200);
+        $this->assertSoftDeleted('notifications', ['id' => $private->id]);
+        $this->assertSoftDeleted('notifications', ['id' => $ended->id]);
+    }
+
+    public function test_お知らせのある講座を削除してもお知らせ一覧を取得できる(): void
+    {
+        // Arrange
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course = Course::factory()->create(['instructor_id' => $instructor->id]);
+        Notification::factory()->create(['course_id' =>$course->id, 'instructor_id' => $instructor->id]);
+        $this->actingAs($instructor, 'instructor');
+        $this->deleteJson(route('instructor.courses.delete', ['course_id' =>$course->id]))->assertStatus(200);
+
+        // Act
+        $response = $this->getJson(route('instructor.notifications.index'));
+
+        // Assert
+        $response->assertStatus(200);
+        $response->assertJsonCount(0, 'data');
     }
 
     /** AC-AUTHZ-001, AC-AUTHZ-003 */
@@ -164,5 +237,27 @@ class DeleteTest extends TestCase
         $this->assertNotSoftDeleted('chapters', ['id' => $chapter->id]);
         $this->assertNotSoftDeleted('lessons', ['id' => $lesson->id]);
         $this->assertDatabaseHas('course_deadlines', ['course_id' => $course->id]);
+    }
+
+    /** AC-COMMON-015 */
+    public function test_削除の途中で失敗するとお知らせと確認済みの記録も元のまま残る(): void
+    {
+        // Arrange - お知らせを消したあと、講座を消すクエリの直後に失敗させる
+        $instructor = Instructor::factory()->create(['type' => 'instructor']);
+        $course = Course::factory()->create(['instructor_id' => $instructor->id]);
+        $notification = Notification::factory()->create(['course_id' => $course->id, 'instructor_id' => $instructor->id]);
+        $student = Student::factory()->create();
+        $notification->students()->attach($student->id);
+        $this->failAfterQuery('update "courses"');
+        $this->actingAs($instructor, 'instructor');
+
+        // Act
+        $response = $this->deleteJson(route('instructor.courses.delete', ['course_id' => $course->id]));
+
+        // Assert
+        $response->assertStatus(500);
+        $this->assertNotSoftDeleted('courses', ['id' => $course->id]);
+        $this->assertNotsoftDeleted('courses', ['id' => $notification->id]);
+        $this->assertDatabaseHas('viewed_once_notifications', ['notification_id' => $notification->id]);
     }
 }
